@@ -1,0 +1,9 @@
+# イメージの材料に渡すファイルを、ビルドに要るものだけに絞る。
+# 許可するものを書く形にして、公開しないファイル（CLAUDE.local.md、.envrc など）が紛れ込まないようにする
+*
+!go.mod
+!go.sum
+!cmd/
+!internal/
+!migrations/
+**/*_test.go

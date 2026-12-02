@@ -1,0 +1,2 @@
+# 検査の確認用（#59）。gitleaks が止めることを確かめるための、偽の API キー。本物ではない。マージしない
+api_key = "q8Zr3TfL9xVb2NkW7mPa5HcY1sJd4GeU"

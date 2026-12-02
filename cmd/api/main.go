@@ -45,7 +45,9 @@ func main() {
 		slog.Error("DB の接続の指定が正しくありません", "error", err)
 		os.Exit(1)
 	}
-	defer db.Close()
+	// 正常に止まるときに接続を閉じる。閉じるときの失敗は、プログラムが終わる直前で、できることがないので無視する。
+	// 起動や停止に失敗して os.Exit で終わるときは、この処理は動かない（プロセスが終われば接続も切れる）
+	defer func() { _ = db.Close() }()
 
 	srv := &http.Server{
 		Addr: ":" + port,

@@ -1,0 +1,9 @@
+# golangci-lint の設定（#59、ADR 0004）。
+# 標準の5つの検査（errcheck、govet、ineffassign、staticcheck、unused）に、
+# セキュリティの検査（gosec）を足して始める。検査は、CI が通る状態を保ちながら少しずつ増やす。
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - gosec

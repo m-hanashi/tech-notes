@@ -28,7 +28,11 @@ func openTestDB(t *testing.T) *sql.DB {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { db.Close() })
+	t.Cleanup(func() {
+		if err := db.Close(); err != nil {
+			t.Error(err)
+		}
+	})
 
 	goose.SetBaseFS(migrations.FS)
 	if err := goose.SetDialect("postgres"); err != nil {
@@ -100,7 +104,7 @@ func TestCreate_ErrorWhenDBUnreachable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }() // つながらない DB なので、閉じるときの失敗は見ない
 
 	if err := NewNoteStore(db).Create(context.Background(), newNote("題名")); err == nil {
 		t.Error("DB につながらないのに、エラーにならなかった")

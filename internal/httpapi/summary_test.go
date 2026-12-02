@@ -183,7 +183,9 @@ func TestSummarize_AIErrors(t *testing.T) {
 			assertProblem(t, rec, tt.wantStatus)
 
 			var p problem
-			json.Unmarshal(rec.Body.Bytes(), &p)
+			if err := json.Unmarshal(rec.Body.Bytes(), &p); err != nil {
+				t.Fatalf("本文を JSON として読めない：%v", err)
+			}
 			if p.Code != tt.wantCode {
 				t.Errorf("code：got %q, want %q", p.Code, tt.wantCode)
 			}

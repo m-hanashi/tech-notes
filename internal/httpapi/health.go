@@ -8,5 +8,6 @@ import "net/http"
 func handleHealth(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte(`{"status":"ok"}`))
+	// 書き込みの失敗は、相手が接続を切ったときくらいで、できることがないので無視する
+	_, _ = w.Write([]byte(`{"status":"ok"}`))
 }

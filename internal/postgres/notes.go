@@ -83,7 +83,8 @@ func (s *NoteStore) List(ctx context.Context, limit int) ([]notes.Note, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	// 読み出しの失敗は、最後の rows.Err() で返す。閉じるときの失敗は無視する
+	defer func() { _ = rows.Close() }()
 
 	var list []notes.Note
 	for rows.Next() {

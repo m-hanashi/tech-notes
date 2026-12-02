@@ -44,7 +44,8 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	defer db.Close()
+	// 閉じるときの失敗は、プログラムが終わる直前で、できることがないので無視する
+	defer func() { _ = db.Close() }()
 
 	goose.SetBaseFS(migrations.FS)
 	if err := goose.SetDialect("postgres"); err != nil {

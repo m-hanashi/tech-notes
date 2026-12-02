@@ -1,5 +1,8 @@
 # 常設層と起動層の state を置くバケット。
 # 名前は世界で1つだけなので、消すと他人に取られるおそれがある。消さない前提で使う。
+# アクセスログは取らない（#60）。使うのは利用者と CI だけで、操作の記録が要るときは CloudTrail で追う（仕様書 2.8 の発展）。
+# ログを置くバケットを足すと、守る対象と除外が増えるため
+#trivy:ignore:AWS-0089
 resource "aws_s3_bucket" "tfstate" {
   bucket = "tech-notes-tfstate"
 
@@ -17,7 +20,10 @@ resource "aws_s3_bucket_versioning" "tfstate" {
   }
 }
 
-# 保存するデータを暗号化する（S3 の標準の暗号化）
+# 保存するデータを暗号化する（S3 の標準の暗号化）。
+# 自分で管理する KMS の鍵は使わない（#60）。標準の暗号化で、仕様書 2.8 の「暗号化されている」を満たす。
+# 使うのは利用者と CI だけで、アクセスは IAM で絞る。鍵ごとの権限や使用の記録は、今は要らないため
+#trivy:ignore:AWS-0132
 resource "aws_s3_bucket_server_side_encryption_configuration" "tfstate" {
   bucket = aws_s3_bucket.tfstate.id
 

@@ -11,6 +11,7 @@ Tech Notes（AWS 上の小さな Web API を題材にした、個人の技術検
 | テストを動かす | `go test ./...`（DB を使うテストは、`DATABASE_URL` があるときだけ動く。ないときは飛ばす） |
 | よくある間違いを検査する | `go vet ./...` |
 | CI の検査を手元で動かす | `golangci-lint run ./...`・`go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...`・`go run github.com/zricethezav/gitleaks/v8@v8.30.1 git --no-banner --redact --verbose .`（版と指定は `.github/workflows/ci.yml` にそろえる。golangci-lint は、brew では版を選べないので、`curl -sSfL https://golangci-lint.run/install.sh \| sh -s -- -b $(go env GOPATH)/bin v2.15.0` で版を指定して入れる） |
+| Terraform の検査を手元で動かす | `terraform fmt -check -recursive terraform`・`for d in terraform/*/; do terraform -chdir="$d" init -backend=false -input=false && terraform -chdir="$d" validate; done`・Trivy は `.github/workflows/ci.yml` の trivy の手順と同じコマンド（Docker Desktop が要る。手元では git に入れていない `.terraform/` なども読むので、結果が違うときは CI を正とする）。指摘を除外するときは、該当の箇所に理由と `#trivy:ignore:検査のID` を書く |
 | API を手元で起動する | `go run ./cmd/api`（ポートは環境変数 `PORT`、既定は 8080。`DATABASE_URL` と `API_KEY` が必要。リクエストには `X-API-Key` ヘッダーにキーを付ける） |
 | 手元の PostgreSQL を起動する・止める | `docker compose up -d`・`docker compose down` |
 | API のイメージを作る | `docker build -t tech-notes-api:local .` |

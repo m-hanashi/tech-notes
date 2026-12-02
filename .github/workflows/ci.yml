@@ -1,4 +1,4 @@
-# PR と main への push のたびに、Go のテストと検査を動かす。
+# PR と main への push のたびに、Go と Terraform のテストと検査を動かす。
 # 検査の道具の選び方は ADR 0004。ジョブは並列に動く。
 name: ci
 
@@ -102,3 +102,38 @@ jobs:
 
       - name: gitleaks
         run: go run github.com/zricethezav/gitleaks/v8@v8.30.1 git --no-banner --redact --verbose .
+
+  # Terraform の書式・文法と、危険な設定。terraform/ の下のフォルダを、それぞれ検査する
+  terraform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.2
+
+      - name: terraform fmt
+        run: terraform fmt -check -recursive terraform
+
+      # state の保存先（backend）にはつながず、AWS の認証情報も使わずに、文法だけを確かめる
+      - name: terraform validate
+        run: |
+          for dir in terraform/*/; do
+            echo "== $dir"
+            terraform -chdir="$dir" init -backend=false -input=false
+            terraform -chdir="$dir" validate
+          done
+
+      # Trivy は、部品（trivy-action）を使わず、ダイジェストで版を固定したイメージを直接動かす。
+      # Docker Hub の匿名の取得回数の上限を避けるため、同じダイジェストのイメージを ghcr.io から取る。
+      # --skip-check-update：検査のルール集を毎回取ってこず、イメージに入っているものを使う。同じコードなら同じ結果にするため
+      # 除外する指摘は、Terraform のコードの該当の箇所に、理由と #trivy:ignore を書く
+      - name: trivy
+        run: >-
+          docker run --rm -v "$PWD/terraform:/src:ro"
+          ghcr.io/aquasecurity/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+          config --skip-check-update --exit-code 1 /src

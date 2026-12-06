@@ -80,6 +80,8 @@ deny のルールは、すべてのファイルの分が合わせて効きます
 
 ### 設定の中身（`.claude/settings.json`）
 
+> 2026-12-06 に見直しました（#72）。下の表は最初に決めたときのものです。いまの決まりは9節にあります。
+
 | 種類 | ルール | 意味 | 決めた理由 |
 |---|---|---|---|
 | deny | `Bash(terraform apply*)` | apply させない | 仕様書 6.3 |
@@ -99,13 +101,13 @@ deny のルールは、すべてのファイルの分が合わせて効きます
 | AWS CLI（`aws`）を毎回確認 | 使うのはほとんど読み取りのため。AWS を変更する操作は、CLAUDE.md の約束どおり、実行前に内容を示して承認を得る |
 | Cloudflare の API への接続 | CLAUDE.md の「触れない」で扱う |
 | `rm -rf` などの手元の一括削除 | 一時ファイルの片付けで日常的に使う。コミット済みのものは Git から戻せる |
-| `terraform -chdir=… apply` や、API を直接呼ぶマージなどの抜け道 | 追いかけると際限がない。6節のほかの守りに任せる |
+| `terraform -chdir=… apply` や、API を直接呼ぶマージなどの抜け道 | 追いかけると際限がない。6節のほかの守りに任せる（2026-12-06 に、安く塞げて被害の大きいものは塞いだ。9節） |
 
 ---
 
 ## 6. この仕組みの限界と、ほかの守り
 
-1. **文字の形で見分けるだけ**です。普通でない書き方（例：`terraform -chdir=infra apply`）は止まりません。
+1. **文字の形で見分けるだけ**です。普通でない書き方は止まりません。2026-12-06 の見直しで `terraform -chdir=infra apply` などは止まるようにしましたが、引用符で囲む（`git "push"`）、変数に入れる（`T=terraform; $T apply`）といった書き換えは、今も止まりません（9節）。
 2. **シェルを経由したファイルの書き換えは止められません**。`Edit(...)` のルールは、ファイルを書く道具を止めるだけです。
 3. **止めすぎることがあります**。止めすぎは安全側なので、困ったら調整します。
 
@@ -139,3 +141,25 @@ deny のルールは、すべてのファイルの分が合わせて効きます
 - ルールを変える：`.claude/settings.json` を書き換える（AI が書き換えるときは、差分を見て許可する）
 - すべて外す：`.claude/settings.json` を削除する
 - 今効いているルールを見る：Claude Code の中で `/permissions` と打つ
+
+---
+
+## 9. 見直し（2026-12-06、#72）
+
+別の AI によるレビューで、抜け道が挙がりました。段階3から AWS と Terraform のコマンドを使う場面が増えるので、**安く塞げて、被害が大きいもの**だけを塞ぎました。書き換えによるすり抜けまで追いかけると際限がないという考え方は、5節から変えていません。
+
+| 塞いだもの | 決まり（deny） | 止める例 |
+|---|---|---|
+| 前や途中に何かが付く形 | `*terraform apply*`、`*terraform * apply*`、`*git push*`、`*git * push*` など。最初の決まりは、これらに含まれるので消した | `AWS_PROFILE=… terraform -chdir=… apply`、`git -C … push` |
+| ワークフローの再実行 | `*gh run rerun*` | 起動層を作るワークフローの再実行（料金がかかる） |
+| API での書き込み | `gh api` に `-X`・`--method`・`-f`・`-F`・`--field`・`--raw-field`・`--input`・`mutation` が付く形 | API でのマージ、公開範囲やルールセットの変更 |
+| 公開しない値を読むこと | `Read` で `.envrc`・`*.tfvars`・`*.tfvars.json`・`*.tfstate`・`*.tfplan`。シェルでも、これらの名前を含むコマンドと、`terraform show`・`state pull`・`output` | `cat .envrc`、`terraform show` |
+| git の別名 | `*git config*alias*` | `push` に別の名前を付けて呼ぶこと |
+
+読むだけの `gh api`（何も付けない GET）は、Issue や CI の状態を調べるのに使うので、止めていません。
+
+**今も止まらないもの**：引用符で囲む（`git "push"`）、変数に入れる（`T=terraform; $T apply`）といった書き換え。これは文字で判定する仕組みの限界です。リポジトリの削除は、GitHub のトークンに削除の権限（`delete_repo`）がないので、すり抜けても GitHub が拒否します。
+
+**止めすぎ**：決まりの前に `*` を付けたので、コミットの文や PR の本文に「terraform apply」などの言葉があるだけで止まります。PR や Issue の本文は、ファイルで渡します（`--body-file`）。
+
+**確かめた結果**：`AWS_PROFILE=dummy terraform -chdir=/存在しないフォルダ apply`、`git -C /存在しないフォルダ push`、`gh run rerun 0`、`gh api graphql -f query='mutation{…}'`、`cat /存在しないフォルダ/.envrc`、`terraform.tfvars` を Read で読むこと、はすべて止まりました。読むだけの `gh api` は使えました。

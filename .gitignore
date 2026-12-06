@@ -1,6 +1,9 @@
 # macOS
 .DS_Store
 
+# direnv（プロファイル名などを書くので公開しない。Git の共通の除外設定にもあるが、別の環境で複製したときのために書く）
+.envrc
+
 # Claude Code（個人用の指示と設定は公開しない）
 CLAUDE.local.md
 .claude/settings.local.json
@@ -13,3 +16,4 @@ CLAUDE.local.md
 crash.log
 crash.*.log
 *.tfvars
+*.tfvars.json

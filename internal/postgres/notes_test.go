@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -17,13 +16,10 @@ import (
 )
 
 // openTestDB は、DATABASE_URL の PostgreSQL につなぎ、マイグレーションを適用して、テーブルを空にする。
-// DATABASE_URL がなければ、テストを飛ばす（手元で DB を起動していないとき）。
+// つなぐ先が手元の DB でなければ止め、DATABASE_URL がなければ飛ばす（openTestDBGuard、#73）。
 func openTestDB(t *testing.T) *sql.DB {
 	t.Helper()
-	dsn := os.Getenv("DATABASE_URL")
-	if dsn == "" {
-		t.Skip("DATABASE_URL がないので、DB を使うテストを飛ばす")
-	}
+	dsn := openTestDBGuard(t)
 	db, err := Open(dsn)
 	if err != nil {
 		t.Fatal(err)
@@ -33,6 +29,7 @@ func openTestDB(t *testing.T) *sql.DB {
 			t.Error(err)
 		}
 	})
+	refuseAurora(t, db) // マイグレーションや空にする前に、つないだ先が Aurora でないかを確かめる
 
 	goose.SetBaseFS(migrations.FS)
 	if err := goose.SetDialect("postgres"); err != nil {

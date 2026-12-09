@@ -20,6 +20,37 @@ resource "aws_s3_bucket_versioning" "tfstate" {
   }
 }
 
+# 古い版と削除の印が、たまり続けないようにする（ADR 0005）。
+# apply のたびに state の古い版が、plan のたびにロック（.tflock）の削除の印と古い版が増えるため
+resource "aws_s3_bucket_lifecycle_configuration" "tfstate" {
+  bucket = aws_s3_bucket.tfstate.id
+
+  rule {
+    id     = "expire-old-versions"
+    status = "Enabled"
+
+    filter {}
+
+    # 90日を過ぎ、かつ新しい10版より古い版を消す。作業の間が空いても、直近の10版は残る
+    noncurrent_version_expiration {
+      noncurrent_days           = 90
+      newer_noncurrent_versions = 10
+    }
+
+    # 古い版がすべて消えて、削除の印だけが残ったものを片付ける
+    expiration {
+      expired_object_delete_marker = true
+    }
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
+  }
+
+  # バージョニングが有効になってから付ける
+  depends_on = [aws_s3_bucket_versioning.tfstate]
+}
+
 # 保存するデータを暗号化する（S3 の標準の暗号化）。
 # 自分で管理する KMS の鍵は使わない（#60）。標準の暗号化で、仕様書 2.8 の「暗号化されている」を満たす。
 # 使うのは利用者と CI だけで、アクセスは IAM で絞る。鍵ごとの権限や使用の記録は、今は要らないため
